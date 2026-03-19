@@ -14,11 +14,20 @@ class AppEnvironment {
     private let viewModel = SwitcherViewModel()
     private let windowController: SwitcherWindowController
     private var hasShownScreenRecordingNotice = false
+    private var activationObserver: NSObjectProtocol?
+    private var activationRanks: [pid_t: Int] = [:]
+    private var activationSequence: Int = 0
 
-    private lazy var loadCandidatesUseCase = LoadSwitchCandidatesUseCase(enumerator: windowEnumerator)
+    private lazy var loadCandidatesUseCase = LoadSwitchCandidatesUseCase(
+        enumerator: windowEnumerator,
+        rankForPID: { [weak self] pid in
+            self?.activationRanks[pid] ?? 0
+        }
+    )
 
     init() {
         windowController = SwitcherWindowController(viewModel: viewModel)
+        setupActivationTracking()
         setupBindings()
     }
 
@@ -34,6 +43,10 @@ class AppEnvironment {
 
     func stop() {
         eventTapService.stop()
+        if let activationObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(activationObserver)
+            self.activationObserver = nil
+        }
     }
 
     private func setupBindings() {
@@ -114,5 +127,29 @@ class AppEnvironment {
         if response == .alertFirstButtonReturn {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
         }
+    }
+
+    private func setupActivationTracking() {
+        if let frontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier {
+            recordActivation(for: frontmostPID)
+        }
+
+        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard
+                let self,
+                let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            else { return }
+
+            recordActivation(for: application.processIdentifier)
+        }
+    }
+
+    private func recordActivation(for pid: pid_t) {
+        activationSequence += 1
+        activationRanks[pid] = activationSequence
     }
 }
