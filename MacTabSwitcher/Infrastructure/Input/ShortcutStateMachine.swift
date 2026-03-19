@@ -8,6 +8,10 @@ import CoreGraphics
 private let kTabKeyCode: CGKeyCode = 48
 private let kReturnKeyCode: CGKeyCode = 36
 private let kEscapeKeyCode: CGKeyCode = 53
+private let kLeftArrowKeyCode: CGKeyCode = 123
+private let kRightArrowKeyCode: CGKeyCode = 124
+private let kDownArrowKeyCode: CGKeyCode = 125
+private let kUpArrowKeyCode: CGKeyCode = 126
 
 class ShortcutStateMachine {
     enum State { case idle, switching }
@@ -68,6 +72,16 @@ class ShortcutStateMachine {
 
         if keyCode == kReturnKeyCode {
             commit()
+            return true
+        }
+
+        if keyCode == kRightArrowKeyCode || keyCode == kDownArrowKeyCode {
+            onMoveNext?()
+            return true
+        }
+
+        if keyCode == kLeftArrowKeyCode || keyCode == kUpArrowKeyCode {
+            onMovePrevious?()
             return true
         }
 
