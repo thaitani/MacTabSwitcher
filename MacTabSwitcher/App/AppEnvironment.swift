@@ -121,12 +121,20 @@ class AppEnvironment {
         alert.messageText = "Screen Recording Permission Recommended"
         alert.informativeText = "MacTabSwitcher can work without Screen Recording permission, but some window titles may be hidden.\n\nIf you want to distinguish multiple windows from the same app, grant access in System Settings > Privacy & Security > Screen & System Audio Recording."
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Request Permission")
         alert.addButton(withTitle: "Continue")
         let response = alert.runModal()
         if response == .alertFirstButtonReturn {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+            requestScreenRecordingPermission()
         }
+    }
+
+    private func requestScreenRecordingPermission() {
+        if CGRequestScreenCaptureAccess() {
+            return
+        }
+
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
     }
 
     private func setupActivationTracking() {
