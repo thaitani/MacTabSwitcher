@@ -13,7 +13,7 @@ struct CGWindowEnumerator {
     }
 
     func enumerate() -> [WindowCandidate] {
-        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        let options: CGWindowListOption = [.optionAll, .excludeDesktopElements]
         guard let windowList = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[CFString: Any]] else {
             return []
         }
@@ -24,6 +24,7 @@ struct CGWindowEnumerator {
                 pid != ownPID,
                 let layer = dict[kCGWindowLayer] as? Int,
                 layer == 0,
+                let windowID = dict[kCGWindowNumber] as? CGWindowID,
                 let boundsDict = dict[kCGWindowBounds] as? [String: CGFloat],
                 let appName = dict[kCGWindowOwnerName] as? String,
                 !appName.isEmpty
@@ -33,7 +34,6 @@ struct CGWindowEnumerator {
             let height = boundsDict["Height"] ?? 0
             guard width > 100 && height > 100 else { return nil }
 
-            let windowID = dict[kCGWindowNumber] as? CGWindowID ?? 0
             let title = dict[kCGWindowName] as? String ?? ""
             let bounds = CGRect(
                 x: boundsDict["X"] ?? 0,

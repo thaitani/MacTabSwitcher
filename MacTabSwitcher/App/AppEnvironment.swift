@@ -62,7 +62,7 @@ class AppEnvironment {
         stateMachine.onCommit = { [weak self] in
             guard let self else { return }
             if let candidate = viewModel.selectedCandidate {
-                activator.activate(pid: candidate.ownerPID)
+                activator.activate(window: candidate)
             }
             viewModel.hide()
             windowController.close()
